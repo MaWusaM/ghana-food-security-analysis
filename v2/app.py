@@ -23,27 +23,35 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-BASE_DIR = Path(__file__).resolve().parent
+_HERE = Path(__file__).resolve().parent
+BASE_DIR = next(
+    (d for d in [_HERE, _HERE / "v2", Path.cwd(), Path.cwd() / "v2"]
+     if (d / "models" / "ghana_food_v2.joblib").exists()),
+    _HERE,
+)
 MODEL_PATH = BASE_DIR / "models" / "ghana_food_v2.joblib"
 DATA_PATH = BASE_DIR / "data" / "processed" / "ghana_model_features.parquet"
 
 
 @st.cache_resource
 def load_model_bundle(path: Path) -> dict:
-    """Loads the serialized regressor, classifier, feature list, and metadata."""
     return joblib.load(path)
 
 
 @st.cache_data
-def load_panel_data(path: Path) -> pd.DataFrame:
-    """Loads the 2012–2024 leak-free regional modeling panel."""
+def load_feature_panel(path: Path) -> pd.DataFrame:
     return pd.read_parquet(path).sort_values(["region", "year"]).reset_index(drop=True)
 
 
 if not MODEL_PATH.exists() or not DATA_PATH.exists():
+    found = [str(f) for f in Path.cwd().rglob("*") if f.is_file()][:30]
     st.error(
-        "Missing model or dataset artifacts. Confirm `models/ghana_food_v2.joblib` "
-        "and `data/processed/ghana_model_features.parquet` exist in your project directory."
+        f"Missing artifacts. Checked `{MODEL_PATH}` and `{DATA_PATH}`.
+
+"
+        f"`__file__`: `{__file__}` | `cwd`: `{Path.cwd()}`
+
+Files visible: `{found}`"
     )
     st.stop()
 
