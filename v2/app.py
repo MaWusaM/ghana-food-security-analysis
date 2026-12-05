@@ -23,8 +23,9 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-MODEL_PATH = Path("models/ghana_food_v2.joblib")
-DATA_PATH = Path("data/processed/ghana_model_features.parquet")
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "models" / "ghana_food_v2.joblib"
+DATA_PATH = BASE_DIR / "data" / "processed" / "ghana_model_features.parquet"
 
 
 @st.cache_resource
