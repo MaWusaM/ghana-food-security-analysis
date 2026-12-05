@@ -35,7 +35,11 @@ DATA_PATH = BASE_DIR / "data" / "processed" / "ghana_model_features.parquet"
 
 @st.cache_resource
 def load_model_bundle(path: Path) -> dict:
-    return joblib.load(path)
+    try:
+        return joblib.load(path)
+    except Exception as exc:
+        st.error(f"Model load failed ({type(exc).__name__}): {exc}")
+        st.stop()
 
 
 @st.cache_data
