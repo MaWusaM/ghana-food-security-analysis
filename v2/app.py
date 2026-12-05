@@ -46,12 +46,8 @@ def load_feature_panel(path: Path) -> pd.DataFrame:
 if not MODEL_PATH.exists() or not DATA_PATH.exists():
     found = [str(f) for f in Path.cwd().rglob("*") if f.is_file()][:30]
     st.error(
-        f"Missing artifacts. Checked `{MODEL_PATH}` and `{DATA_PATH}`.
-
-"
-        f"`__file__`: `{__file__}` | `cwd`: `{Path.cwd()}`
-
-Files visible: `{found}`"
+        f"Missing artifacts. Checked {MODEL_PATH} and {DATA_PATH}. "
+        f"__file__: {__file__} | cwd: {Path.cwd()} | Files visible: {found}"
     )
     st.stop()
 
