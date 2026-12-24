@@ -13,3 +13,4 @@ Thumbs.db
 
 # Raw PDFs (keep processed Parquet and model artifacts tracked for Streamlit)
 data/raw/*.pdf
+*.bak
