@@ -182,7 +182,7 @@ years_sorted = sorted(df["year"].unique().tolist(), reverse=True)
 
 selected_region = st.sidebar.selectbox("Target Legacy Region", regions_sorted, index=0)
 selected_year = st.sidebar.selectbox(
-    "Reference Baseline Year", years_sorted, index=0, format_func=year_label
+    "Reference Baseline Year", years_sorted, index=1, format_func=year_label
 )
 
 st.sidebar.markdown("---")
