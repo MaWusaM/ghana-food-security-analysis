@@ -1,67 +1,69 @@
 # Ghana Regional Food Security & Climate Stress Simulator (v2)
 
-An end-to-end spatial-temporal machine learning pipeline and interactive Streamlit decision-support simulator forecasting **regional staple caloric availability (`kcal/person/day`)** and **caloric deficit risk (`< 2,100 kcal/day` FAO/WFP threshold)** across Ghana's 10 legacy administrative regions (`2012-2024`).
+**Live app:** https://ghana-food-security-simulator.streamlit.app/
 
----
+A what-if tool for exploring how rainfall, prices and cropping mix change **estimated staple calories per person per day** in Ghana's 10 legacy regions.
 
-## Project Architecture & Data Pipeline
+It is a **scenario explorer, not a forecaster**. The reasons are below.
 
-1. **Subnational Climate & Macro Ingestion:**
-   - Harmonizes subnational CHIRPS rainfall metrics (`annual_rainfall_mm`, `growing_season_anomaly_pct`, `dry_dekads_count`) across Ghana's 10 legacy administrative regions (`GH02`-`GH15`), rolling up post-2019 regional splits (`Ahafo`, `Bono`, `Bono East`, `North East`, `Savannah`, `Oti`, `Western North`) back to consistent legacy boundaries.
-   - Integrates World Bank macroeconomic & demographic series and MoFA SRID *Facts & Figures* (`2019` & `2024` editions) national crop production (`2010-2024`), regional crop shares, and rural wholesale staple prices.
+## What you can do
 
-2. **Leak-Free Temporal Feature Engineering (`data/processed/ghana_model_features.parquet`):**
-   - **Lagged Supply Momentum:** `lag1_kcal_per_capita`, `lag1_kcal_yoy_pct`, `lag1_pop_density_proxy`.
-   - **Compound Climate Shocks:** `rain_anomaly_t`, `lag1_rain_anomaly`, `compound_2yr_rain_anom` (`0.6 * anom_t + 0.4 * anom_{t-1}`), `rain_zscore_t`, and `dry_dekads_count`.
-   - **Agro-Ecological Resilience & Market Stress:** Lagged crop portfolio Shannon Diversity Index (`lag1_crop_shannon_idx`), cereal vs. root/tuber caloric share (`lag1_cereal_kcal_share`), and rural wholesale price shocks (`lag1_wholesale_price_ghs`, `lag1_price_yoy_pct`).
+- Pick a region and baseline year, then shift rainfall, dry spells, prices, crop diversity and the cereal share.
+- Stress-test all 10 regions at once against a 2,100 kcal/person/day threshold.
+- Inspect the model's main drivers and backtest scores.
 
-3. **Panel-Aware Expanding-Window Validation (`2020-2024` Holdout):**
-   - Evaluates models strictly forward in time (`Train <= t-1` -> `Test year t`, keeping all 10 regions of each test year together to prevent cross-region macro leakage).
+## Results
 
-| Task | Selected Model | Out-of-Sample Metric (2020-2024) |
-| :--- | :--- | :--- |
-| **Caloric Supply Regression** (`staple_kcal_per_capita_day`) | `HistGradientBoostingRegressor` | **$R^2 = 0.900$** \| MAE = `719.5 kcal/day` \| RMSE = `977.1 kcal/day` |
-| **Deficit Risk Classification** (`< 2,100 kcal/day`) | `RandomForestClassifier` (balanced) | **ROC-AUC = `1.000`** \| **PR-AUC = `1.000`** \| **F1 = `1.000`** |
+Expanding-window backtest, test years 2020 to 2024: each year is predicted by a model trained only on earlier rows.
 
-*(Note: Modeled caloric estimates reflect regional domestic staple production converted via FAO/WFP energy densities after an assumed 85% net edible/post-harvest availability factor, prior to inter-regional trade and commercial imports.)*
+| Model (calories) | MAE | RMSE | R² |
+|---|---|---|---|
+| **ExtraTrees (used in the app)** | **828.0** | **1058.5** | **0.883** |
+| Baseline: same as last year | 855.0 | 1115.3 | 0.870 |
+| HistGradientBoosting | 876.2 | 1207.5 | 0.847 |
+| RandomForest | 979.8 | 1247.0 | 0.837 |
 
----
+ExtraTrees beats the "same as last year" baseline by only about **3% in MAE**, and it was chosen using these same test years. Its real advantage on unseen data may be smaller or zero.
 
-## Interactive Streamlit Dashboard (`app.py`)
+The deficit classifier (RandomForest) scores 1.0 on ROC-AUC, PR-AUC and F1. **This is not evidence of forecasting skill.** A region's deficit status changed only 11 times in 130 region-years (2012 to 2025), and the label is derived from calories, with last year's calories among the inputs.
 
-- **Scenario & Policy Controls:** Adjust growing-season rainfall anomalies (`-40%` to `+30%`), dry dekads (`-4` to `+8`), wholesale staple price shocks (`-20%` to `+60%`), and cropping-system diversification levers (`Shannon Index`, cereal share).
-- **Regional Trajectory & What-If:** Compares observed historical caloric trajectories (`2012-2024`) against simulated shock outcomes and exposes the baseline vs. shocked feature vector.
-- **10-Region National Stress Test:** Applies active climate/price shocks across all 10 regions simultaneously to identify regions tipping below the `2,100 kcal/person/day` threshold.
-- **Model Explainability & Backtest Audit:** Displays permutation importance rankings (`R^2` drop) and out-of-sample backtest scorecards.
+## How the calorie figure is built
 
----
+Regional calories are **estimated, not measured**:
 
-## Quickstart
+1. National staple production (MoFA) is split across regions using estimated crop shares.
+2. It is scaled by a rainfall multiplier and a 0.85 edible-share factor.
+3. It is converted to calories and divided by estimated regional population.
+
+## Limitations
+
+- **The target is constructed.** Rainfall is built into it, so part of the model's rainfall response reflects that construction.
+- **Fixed shares.** Regional population shares are constant, and crop shares based on recent years (2022 to 2024) are applied to all years. This gives the backtest some information from the future.
+- **Same-year rainfall.** The model uses the rainfall of the year it predicts, so it cannot forecast ahead without a rainfall forecast.
+- **Extremes.** The model can miss low or high regions badly. For Greater Accra in 2024 it predicts 1,465 kcal against an estimate of 982.
+- **Production, not consumption.** Trade between regions and imports are not counted.
+- **2025 is provisional.** It is projected from 2024 values and FSNMS Q1 2025 indicators.
+- **Uncalibrated risk score.** It is not a probability, and it can disagree with the calorie estimate.
+- **Small dataset.** 140 region-year rows (10 regions, 2012 to 2025).
+
+## Data sources
+
+- Ghana Ministry of Food and Agriculture, *Agriculture in Ghana: Facts & Figures* (2019, 2024)
+- CHIRPS subnational rainfall via HDX / WFP
+- World Bank indicators
+- FSNMS Q1 2025 bulletin
+
+## Run it locally
+
+Use Python 3.12.
 
 ```bash
-# 1. Install dependencies
+git clone https://github.com/MaWusaM/ghana-food-security-analysis.git
+cd ghana-food-security-analysis/v2
 pip install -r requirements.txt
-
-# 2. Launch the interactive simulator
 streamlit run app.py
 ```
 
-## Repository Structure
+## Author
 
-```text
-v2/
-├── app.py                                      # Interactive Streamlit dashboard
-├── requirements.txt                            # Python dependencies
-├── README.md                                   # Project documentation & validation summary
-├── models/
-│   └── ghana_food_v2.joblib                    # Serialized regressor, classifier & metadata
-├── data/
-│   └── processed/
-│       ├── ghana_subnat_rainfall.parquet       # Harmonized 10-region CHIRPS rainfall
-│       ├── ghana_wb_macro.parquet              # World Bank macro indicators
-│       ├── ghana_food_panel.parquet            # Master 10-region x 15-year panel
-│       └── ghana_model_features.parquet        # Leak-free modeling feature matrix
-└── reports/
-    └── figures/
-        └── shap_caloric_drivers.png            # Permutation feature importance plot
-```
+Manga Wusa Mubarik

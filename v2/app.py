@@ -296,7 +296,7 @@ kcal_diff = reg_sim["pred_kcal_sim"] - reg_base["pred_kcal_base"]
 prob_diff = (reg_sim["risk_prob_sim"] - reg_base["risk_prob_base"]) * 100.0
 
 k1.metric(
-    label=f"{selected_region} {'Modelled, provisional' if provisional_selected else 'Recorded'} ({int(selected_year)})",
+    label=f"{selected_region} {'Modelled, provisional' if provisional_selected else 'Estimated'} ({int(selected_year)})",
     value=f"{reg_base['staple_kcal_per_capita_day']:,.0f} kcal/day",
     delta=f"{reg_base['staple_kcal_per_capita_day'] - KCAL_THRESHOLD:+,.0f} vs threshold",
 )
@@ -398,7 +398,7 @@ with tab_nat:
         {
             "Region": year_slice["region"],
             "Data": "Provisional" if provisional_selected else "Final",
-            "Recorded_kcal": year_slice["staple_kcal_per_capita_day"].round(0),
+            "Estimated_kcal": year_slice["staple_kcal_per_capita_day"].round(0),
             "Baseline_Pred_kcal": year_slice["pred_kcal_base"].round(0),
             "Simulated_kcal": sim_year_slice["pred_kcal_sim"].round(0),
             "Delta_kcal": (sim_year_slice["pred_kcal_sim"] - year_slice["pred_kcal_base"]).round(0),
